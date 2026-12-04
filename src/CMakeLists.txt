@@ -150,4 +150,13 @@ IF(CMASSETS_BUILD_TOOLS)
     # 内核先建：两个前端（CLI 与 Qt GUI）都链接它。
     add_subdirectory(Tools/AssetToolsCommon)
     add_subdirectory(Tools/AssetManifestTool)
+
+    # 资源包管理器 GUI（Qt）。刻意不看 ULRE_ENABLE_QT：那个开关管的是引擎的 Qt 集成库，
+    # 而这个工具只是恰好用了 Qt，二者没有依赖关系。
+    # 找不到 Qt6 时子目录自己 message+return，不会让引擎配置失败。
+    option(CMASSETS_BUILD_GUI "构建资源包管理器 GUI（需要 Qt6）" ON)
+
+    IF(CMASSETS_BUILD_GUI)
+        add_subdirectory(Tools/AssetPackManager)
+    ENDIF()
 ENDIF()
