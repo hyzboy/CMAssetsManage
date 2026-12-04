@@ -67,6 +67,14 @@ add_assets_test(TestLoadedFileManager TestLoadedFileManager.cpp)
 # 越界拒绝、provider 副本所有权、统一取流。靠注入目录容器在桌面平台跑同一套断言。
 add_assets_test(TestAssetSourceAndroid TestAssetSourceAndroid.cpp)
 
+# 资源包管理内核（GUI 与 CLI 共用的状态层，不依赖 Qt）：挂载表保注释往返、
+# 目录归一化与保留名、未打包目录扫描、check-only 差异与改名配对。
+# 工具库没启用时（CMASSETS_BUILD_TOOLS=OFF）这个用例一并跳过。
+if(TARGET AssetToolsCommon)
+    add_assets_test(TestPackManagerModel TestPackManagerModel.cpp)
+    target_link_libraries(TestPackManagerModel PRIVATE AssetToolsCommon)
+endif()
+
 # BUILD_TESTING 由 ULRE 主仓根 CMakeLists 的 include(CTest) 定义；本库单独配置时
 # 没有这个变量，此时同样注册（add_test 在未 enable_testing() 的目录里也无害）。
 # 名称与 LABELS 沿用它们在 src/ecs/CMakeLists.txt 里登记时的值，按 label 过滤的脚本不受影响。
@@ -123,4 +131,10 @@ if(NOT DEFINED BUILD_TESTING OR BUILD_TESTING)
     add_test(NAME TestAssetSourceAndroid COMMAND TestAssetSourceAndroid
              WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
     set_tests_properties(TestAssetSourceAndroid PROPERTIES LABELS "asset;android")
+
+    if(TARGET AssetToolsCommon)
+        add_test(NAME TestPackManagerModel COMMAND TestPackManagerModel
+                 WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+        set_tests_properties(TestPackManagerModel PROPERTIES LABELS "asset;gui")
+    endif()
 endif()

@@ -147,5 +147,7 @@ target_link_libraries(CMAssetsManage PRIVATE flatbuffers::flatbuffers)
 option(CMASSETS_BUILD_TOOLS "构建 CMAssetsManage 的离线工具" ON)
 
 IF(CMASSETS_BUILD_TOOLS)
+    # 内核先建：两个前端（CLI 与 Qt GUI）都链接它。
+    add_subdirectory(Tools/AssetToolsCommon)
     add_subdirectory(Tools/AssetManifestTool)
 ENDIF()
