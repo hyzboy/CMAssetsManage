@@ -75,6 +75,20 @@ namespace hgl::asset
         return ParseAssetSourceKind(name.c_str());
     }
 
+    bool IsReservedMountSource(AssetSourceKind kind)
+    {
+        switch(kind)
+        {
+            case AssetSourceKind::AndroidPackage:
+            case AssetSourceKind::ExternalStorage:
+            case AssetSourceKind::AppData:
+                return true;
+
+            default:
+                return false;
+        }
+    }
+
     // ── pack(<name>) 来源段 ─────────────────────────────────────────────────
 
     inline constexpr int kPackSegmentPrefixLength = 5;   ///<`pack(`
@@ -226,6 +240,12 @@ namespace hgl::asset
          * 顺序不能反 —— `ParseAssetSourceKind` 不认识 `pack(name)`，但反过来
          * `ParsePackSegment` 也必须先跑，否则未来若有人把 `pack` 加进名字表，
          * `pack(res)` 会被错误地当成整串名字。
+         *
+         * `apk` / `ext` / `data` 三段在命中枚举表后还会填 `pack_name` = 平台保留
+         * 挂载名。这里是**唯一**的填充点：三条 parse 路径都原样搬运本函数的结果，
+         * 因此不需要在每处重复判断（漏一处就会出现「同一个 URI 有时有挂载名有时没有」）。
+         * 挂载名取表里的规范小写拼写而不是 URI 原文，`geo:APK:x` 与 `geo:apk:x`
+         * 因此指向同一个后端。
          */
         SourceSegment ParseSourceSegment(const AnsiString &segment)
         {
@@ -238,6 +258,10 @@ namespace hgl::asset
             }
 
             result.kind=ParseAssetSourceKind(segment);
+
+            if(IsReservedMountSource(result.kind))
+                result.pack_name=GetAssetSourceKindName(result.kind);
+
             return result;
         }
     }//namespace

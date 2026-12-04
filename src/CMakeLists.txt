@@ -16,6 +16,7 @@ SET(ASSETS_MANAGE_HEADER
                         ${CMASSETS_MANAGE_ROOT_INCLUDE_PATH}/hgl/asset/AssetManifest.h
                         ${CMASSETS_MANAGE_ROOT_INCLUDE_PATH}/hgl/asset/AssetObject.h
                         ${CMASSETS_MANAGE_ROOT_INCLUDE_PATH}/hgl/asset/AssetSource.h
+                        ${CMASSETS_MANAGE_ROOT_INCLUDE_PATH}/hgl/asset/AssetSourceAndroid.h
                         ${CMASSETS_MANAGE_ROOT_INCLUDE_PATH}/hgl/asset/AssetStream.h
                         ${CMASSETS_MANAGE_ROOT_INCLUDE_PATH}/hgl/asset/AssetURI.h
                         ${CMASSETS_MANAGE_ROOT_INCLUDE_PATH}/hgl/asset/LoadedFile.h
@@ -58,6 +59,7 @@ set(ASSETS_MANAGE_SOURCE    AssetByteSource.cpp
                             AssetIODispatcher.cpp
                             AssetManifest.cpp
                             AssetSource.cpp
+                            AssetSourceAndroid.cpp
                             AssetSourceFilesystem.cpp
                             AssetStream.cpp
                             AssetURI.cpp
@@ -69,10 +71,12 @@ set(ASSETS_MANAGE_SOURCE    AssetByteSource.cpp
                             FlatCodec.cpp
 )
 
-# Add platform-specific SystemPath implementations
+# AssetSourceAndroid.cpp 不在这里：`AndroidBlobProvider` 把容器访问抽成接口，
+# 除 `AAsset` 那一段（文件内 `#if defined(__ANDROID__)` 包住）全是跨平台代码，
+# 桌面平台上用 `CreateDirectoryBlobProvider` 注入同样的断言就能验。
+# 只挂 Android 的话，Windows 上既编不出也测不了这条后端，链接期还会缺符号。
 IF(ANDROID)
     set(ASSETS_MANAGE_SOURCE    ${ASSETS_MANAGE_SOURCE}
-                                AssetSourceAndroid.cpp
                                 SystemPathAndroid.cpp)
 ELSEIF(WIN32)
     set(ASSETS_MANAGE_SOURCE    ${ASSETS_MANAGE_SOURCE}
@@ -115,6 +119,11 @@ add_cm_library(CMAssetsManage   "CM"    ${CMASSETS_MANAGE_ROOT_INCLUDE_PATH}    
 # 的头文件搜索与链接顺序，而不是为了解析本库的符号。
 target_link_libraries(CMAssetsManage PUBLIC CMCore)
 target_link_libraries(CMAssetsManage PUBLIC CMMath)
+
+# `AAsset_*` / `AAssetManager_fromJava` 全部在 libandroid.so 里，NDK 不会自动带上。
+IF(ANDROID)
+    target_link_libraries(CMAssetsManage PRIVATE android)
+ENDIF()
 
 # 编解码后端的第三方依赖 —— 纯实现细节，因此是 PRIVATE。
 #

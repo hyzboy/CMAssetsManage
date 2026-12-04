@@ -1,4 +1,5 @@
 #include<hgl/asset/AssetSource.h>
+#include<hgl/asset/AssetURI.h>
 #include<hgl/sync/RWLock.h>
 #include<hgl/type/UnorderedMap.h>
 
@@ -253,6 +254,24 @@ namespace hgl::asset
         ReadLockGuard guard(sources_lock);
 
         return assets_source_map.GetCount();
+    }
+
+    int GetAssetsSourceNames(ManagedArray<AnsiString> &out)
+    {
+        ReadLockGuard guard(sources_lock);
+
+        const int before=out.GetCount();
+
+        for(auto &item:assets_source_map)
+            out.Create(item.first);   // ManagedArray 托管指针，Add 只收 T*
+
+        return int(out.GetCount()-before);
+    }
+
+    bool IsReservedMountName(const AnsiString &name)
+    {
+        // 复用 URI 的解析口径（大小写不敏感），避免两处各写一套字符串比较。
+        return IsReservedMountSource(ParseAssetSourceKind(name));
     }
 
     void ClearAssetsSource()

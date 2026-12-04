@@ -287,16 +287,41 @@ namespace hgl::asset
             return ManifestLoadResult::IOError;
         }
 
+        const ManifestLoadResult result=LoadAssetManifestFromText(
+            static_cast<const char *>(data),static_cast<size_t>(size),
+            out_table,out_info,out_error);
+
+        delete[] static_cast<char *>(data);
+
+        return result;
+    }
+
+    ManifestLoadResult LoadAssetManifestFromText(const char *text,size_t len,
+                                                 AssetIndexTable &out_table,
+                                                 AssetManifestInfo &out_info,
+                                                 AnsiString *out_error)
+    {
+        if(out_error)
+            out_error->Clear();
+
+        if(!text||len==0)
+        {
+            // 「没有内容」与「内容坏了」不是一回事，但两者都不该被当成空清单：
+            // 空清单会让上层把整包身份重新分配一遍。交给调用方判定。
+            if(out_error)
+                *out_error="manifest text is empty";
+
+            return ManifestLoadResult::IOError;
+        }
+
         serialize::Value root;
 
         serialize::TomlParseError parse_error;
 
-        const bool parsed = serialize::FromTomlText(static_cast<const char *>(data),
-                                                    static_cast<size_t>(size),
+        const bool parsed = serialize::FromTomlText(text,
+                                                    len,
                                                     root,
                                                     &parse_error);
-
-        delete[] static_cast<char *>(data);
 
         if(!parsed)
         {

@@ -298,6 +298,67 @@ namespace
         Check(!empty.IsValid(), "空定位段 IsValid 为假");
         Check(!empty.IsIDTarget(), "空定位段不是 ID 寻址");
     }
+
+    // ── 保留挂载段（apk / ext / data）────────────────────────────────────
+    void TestReservedMountSegments()
+    {
+        // 名字表：三个新枚举都要能拼出来、也要能解析回去（大小写不敏感）
+        Check(AnsiString(GetAssetSourceKindName(AssetSourceKind::AndroidPackage)) == "apk", "source(apk)");
+        Check(AnsiString(GetAssetSourceKindName(AssetSourceKind::ExternalStorage)) == "ext", "source(ext)");
+        Check(AnsiString(GetAssetSourceKindName(AssetSourceKind::AppData)) == "data", "source(data)");
+
+        Check(ParseAssetSourceKind("apk") == AssetSourceKind::AndroidPackage, "ParseAssetSourceKind(apk)");
+        Check(ParseAssetSourceKind("EXT") == AssetSourceKind::ExternalStorage, "ParseAssetSourceKind(EXT)");
+        Check(ParseAssetSourceKind("data") == AssetSourceKind::AppData, "ParseAssetSourceKind(data)");
+
+        // 保留段判定
+        Check(IsReservedMountSource(AssetSourceKind::AndroidPackage), "IsReservedMountSource(apk)");
+        Check(IsReservedMountSource(AssetSourceKind::ExternalStorage), "IsReservedMountSource(ext)");
+        Check(IsReservedMountSource(AssetSourceKind::AppData), "IsReservedMountSource(data)");
+        Check(!IsReservedMountSource(AssetSourceKind::Pack), "pack 不是保留挂载段");
+        Check(!IsReservedMountSource(AssetSourceKind::File), "file 不是保留挂载段");
+        Check(!IsReservedMountSource(AssetSourceKind::Unknown), "Unknown 不是保留挂载段");
+
+        struct Case { const char *text; const char *name; const char *raw; AssetSourceKind kind; };
+
+        // `source_name` 保留原文拼写（归一化只发生在 `pack_name`/`source` 上），
+        // 大小写不敏感的解析不能反过来改掉调用方写的字面量。
+        const Case cases[] =
+        {
+            { "geo:apk:models/hero.geo.toml",   "apk",  "apk",  AssetSourceKind::AndroidPackage  },
+            { "tex:ext:ui/logo.tex.png",        "ext",  "ext",  AssetSourceKind::ExternalStorage },
+            { "rcp:data:mats/steel.rcp.toml",   "data", "data", AssetSourceKind::AppData         },
+            { "geo:APK:a.b",                    "apk",  "APK",  AssetSourceKind::AndroidPackage  },
+        };
+
+        for (const Case &c : cases)
+        {
+            const OSString text = ToOSString(U8String(reinterpret_cast<const u8char *>(c.text)));
+            const AssetURI uri  = AssetURI::Parse(text);
+
+            Check(uri.source == c.kind, c.text, "保留段 -> source");
+            Check(uri.pack_name == AnsiString(c.name), c.text, "保留段 -> pack_name 自动回填");
+            Check(uri.source_name == AnsiString(c.raw), c.text, "保留段 -> source_name 保留原文");
+            Check(uri.IsMounted(), c.text, "保留段 -> IsMounted");
+            Check(!uri.IsPack(), c.text, "保留段不是 IsPack");
+            Check(uri.IsValid(), c.text, "保留段 -> IsValid");
+            CheckText(uri.ToString(), text, c.text);
+        }
+
+        // 保留段之外不回填 pack_name，避免把普通挂载名误当成包
+        const AssetURI plain = AssetURI::Parse(OS_TEXT("geo:res:a.b"));
+
+        Check(plain.source == AssetSourceKind::Unknown, "自定义挂载段仍是 Unknown");
+        Check(plain.pack_name.IsEmpty(), "非保留段不回填 pack_name");
+        Check(!plain.IsMounted(), "非保留段 IsMounted 为假");
+
+        // 空/畸形 target 不应崩溃
+        const AssetURI empty_target = AssetURI::Parse(OS_TEXT("geo:apk:"));
+
+        Check(empty_target.source == AssetSourceKind::AndroidPackage, "geo:apk: 仍能识别来源");
+        CheckText(empty_target.target, OS_TEXT(""), "geo:apk: 的空 target");
+        Check(!empty_target.IsValid(), "空 target 的 URI 无效");
+    }
 }
 
 int main(int, char **)
@@ -314,6 +375,7 @@ int main(int, char **)
     TestMakeAndNormalize();
     TestSegmentToAnsi();
     TestIDTarget();
+    TestReservedMountSegments();
 
     if (g_fail != 0)
     {

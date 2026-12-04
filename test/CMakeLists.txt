@@ -63,6 +63,10 @@ add_assets_test(TestAssetCPUTaskPool TestAssetCPUTaskPool.cpp)
 # 同样只读本目录 CMakeLists.txt，不写文件。
 add_assets_test(TestLoadedFileManager TestLoadedFileManager.cpp)
 
+# Android 资源包后端（位置透明 URI）：apk/ext/data 段、清单优先、现场扫描、
+# 越界拒绝、provider 副本所有权、统一取流。靠注入目录容器在桌面平台跑同一套断言。
+add_assets_test(TestAssetSourceAndroid TestAssetSourceAndroid.cpp)
+
 # BUILD_TESTING 由 ULRE 主仓根 CMakeLists 的 include(CTest) 定义；本库单独配置时
 # 没有这个变量，此时同样注册（add_test 在未 enable_testing() 的目录里也无害）。
 # 名称与 LABELS 沿用它们在 src/ecs/CMakeLists.txt 里登记时的值，按 label 过滤的脚本不受影响。
@@ -110,4 +114,13 @@ if(NOT DEFINED BUILD_TESTING OR BUILD_TESTING)
     add_test(NAME TestAssetCPUTaskPool COMMAND TestAssetCPUTaskPool
              WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
     set_tests_properties(TestAssetCPUTaskPool PROPERTIES LABELS "asset;cpu")
+
+    # 上面 add_assets_test 建了这个目标却漏了登记，ctest 一直跑不到它。
+    add_test(NAME TestLoadedFileManager COMMAND TestLoadedFileManager
+             WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+    set_tests_properties(TestLoadedFileManager PROPERTIES LABELS "asset;load")
+
+    add_test(NAME TestAssetSourceAndroid COMMAND TestAssetSourceAndroid
+             WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+    set_tests_properties(TestAssetSourceAndroid PROPERTIES LABELS "asset;android")
 endif()

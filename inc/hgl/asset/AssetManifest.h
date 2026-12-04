@@ -22,7 +22,7 @@
  * ```toml
  * manifest_version = 1
  * pack_name        = "res"
- * hash_algorithm   = "BLAKE3"     # 包级统一的内容哈希算法，作用于**所有**条目
+ * hash_algorithm   = "XXH3-128"   # 包级统一的内容哈希算法，作用于**所有**条目
  * updated_at       = 1730000000  # Unix 秒
  *
  * [[assets]]
@@ -70,6 +70,10 @@ namespace hgl::asset
     inline constexpr int kAssetManifestVersion = 1;
 
     /// 包级内容哈希算法的缺省值（开发期采用极速 XXH3-128，出包时可指定 BLAKE3）。
+    ///
+    /// 算法名不做本地白名单：合法取值一律由 `CMHash` 的注册表决定
+    /// （`util::hash::TryParseAlgorithm` / `GetName`，**区分大小写**），
+    /// 新增算法只需在 CMHash 里注册，本层与 `AssetManifestTool` 自动跟随。
     inline constexpr const char *kDefaultContentHashAlgorithm = "XXH3-128";
 
     /// 清单加载结果强类型枚举。
@@ -121,6 +125,24 @@ namespace hgl::asset
                                          AssetIndexTable &out_table,
                                          AssetManifestInfo &out_info,
                                          AnsiString *out_error = nullptr);
+
+    /**
+     * 从内存中的清单文本读出（不碰文件系统）。
+     *
+     * 存在理由是**清单未必在磁盘上**：随安装包发布的 `assets/` 里的
+     * `.asset_manifest.toml` 只能通过 `AAssetManager` 拿到字节，没有任何可用路径；
+     * 从已有归档（`.pak`）或网络下载缓冲里读清单同理。有了这条入口，
+     * 「清单格式」只有一处实现，各后端不必各自复制一份 TOML 解析。
+     *
+     * 合并语义与 `LoadAssetManifest` 完全一致（条目追加进 `out_table`，不清空）。
+     *
+     * @param text  UTF-8/ASCII 清单文本（TOML）
+     * @param len   `text` 的字节数
+     */
+    ManifestLoadResult LoadAssetManifestFromText(const char *text,size_t len,
+                                                 AssetIndexTable &out_table,
+                                                 AssetManifestInfo &out_info,
+                                                 AnsiString *out_error = nullptr);
 
     /**
      * 把索引表写成 TOML 文本。

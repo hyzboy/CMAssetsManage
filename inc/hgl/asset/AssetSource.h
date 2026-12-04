@@ -208,6 +208,16 @@ namespace hgl
 
             /// 逻辑位置 → 包内物理相对路径。
             virtual bool ResolvePath(AssetType type,const U8String &logical_path,U8String &out_path)const;
+
+            /**
+             * 挂载根对应的「磁盘上真实目录」，仅在存在时有意义。
+             *
+             * 目录型后端（文件系统包裹、Android 的 ext / data 段）返回 true 并给出根路径，
+             * 调用方据此把包内相对路径拼成物理路径（读原始素材、写中间产物等）。
+             * 容器型后端（APK 内的 assets、归档包裹）没有对应目录，返回 false ——
+             * 这类来源只能通过 Open / ResolvePath 走索引，不能拼路径。
+             */
+            virtual bool GetPhysicalRoot(OSString &/*out_root*/)const{return false;}
         };//class AssetSource
 
         /**
@@ -224,6 +234,27 @@ namespace hgl
 
         /// 当前已挂载的来源数（线程安全）。
         int             GetSourceCount         ();
+
+        /**
+         * 快照当前全部挂载名（线程安全）。
+         *
+         * 只给名字，不给 `AssetSource*`：调用方拿到裸指针后很可能越过挂载表去缓存
+         * 后端实例，而后端随时可能被 `UnregisterAssetsSource` / `ClearAssetsSource`
+         * delete 掉。需要实例时请紧接着用 `GetSource(name)`。
+         *
+         * @param out 追加写入（不清空调用方已有内容）
+         * @return 写入的项数（= 调用瞬间的 `GetSourceCount()`）
+         */
+        int             GetAssetsSourceNames   (ManagedArray<AnsiString> &out);
+
+        /**
+         * `name` 是否为平台保留挂载名（`apk` / `ext` / `data`，大小写不敏感）。
+         *
+         * 这三个名字由 URI 的固定来源段隐含（见 `IsReservedMountSource`），根路径
+         * 由平台决定。**用户自定义挂载不应占用它们** —— 占用了也只会让两种写法
+         * 指向同一个后端，徒增困惑；GUI 与挂载表加载处据此给出提示。
+         */
+        bool            IsReservedMountName    (const AnsiString &name);
 
         /// 清空登记表并 delete 全部来源（主要给测试用）。
         void            ClearAssetsSource      ();

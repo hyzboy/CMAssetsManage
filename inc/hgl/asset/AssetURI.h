@@ -33,6 +33,28 @@ namespace hgl::asset
      * 语义是「这份资产的数据从哪来」，不是「怎么读」：`File` 只说明存在磁盘文件，
      * 具体是 TOML / FlatBuffers / 二进制由各类型自己的注册器决定。
      */
+    /**
+     * 资产来源。对应 URI 的**第二段**。
+     *
+     * ## 后三个来源段（`apk` / `ext` / `data`）与 `pack(<name>)` 的关系
+     *
+     * `pack(<name>)` 是**通用**的挂载表写法，挂载名由用户自定义；后三者是
+     * 「平台资源目录」这一类来源的**固定拼写糖**：它们同样经挂载表定位，
+     * 只是名字与根路径都由平台决定，写 URI 的人不需要（也不该）知道那台设备上
+     * 的绝对路径。因此解析这三个段时，`AssetURI::pack_name` 会被填成对应的
+     * **保留挂载名**（`apk` / `ext` / `data`），所有已在读 `pack_name` 的
+     * 代码无需改动即可查到后端；差别只在来源段的拼写形态：
+     *
+     * ```
+     *   geo:pack(res):models/hero   —— 自定义挂载名，带 pack() 包裹语法
+     *   geo:apk:assets/models/hero  —— 安装包内只读资源（Android AAsset）
+     *   geo:ext:ULRE/res/x.geo.toml —— 外部存储（可热更、可写）
+     *   geo:data:save/x.geo.toml    —— 应用私有可写目录（下载 / 补丁）
+     * ```
+     *
+     * 刻意**不**写成 `pack(apk)`：那会让「平台目录」看起来像用户可改名的挂载，
+     * 也就无法在解析期判定它的语义。
+     */
     enum class AssetSourceKind : uint8
     {
         Unknown = 0,
@@ -41,8 +63,26 @@ namespace hgl::asset
         RenderTarget,       ///<`rt`      —— 渲染目标附件（仅纹理）
         Pack,               ///<`pack(<name>)` —— 经挂载表定位的包裹（目录 / 打包文件）
 
-        ENUM_CLASS_RANGE(Builtin, Pack)
+        ///`apk` —— 安装包内只读资源。Android 上是 AAssetManager 的 `assets/`；
+        ///         非 Android 平台由应用把它指向随包发布的只读资源目录。
+        AndroidPackage,
+
+        ///`ext` —— 外部存储 / 随包解压出来的资源目录（默认 `SystemPathType::ExternalAssets`）。
+        ExternalStorage,
+
+        ///`data` —— 应用私有可写目录，热更与下载内容落这里（默认 `SystemPathType::AppData`）。
+        AppData,
+
+        ENUM_CLASS_RANGE(Builtin, AppData)
     };
+
+    /**
+     * 该来源段是否「保留挂载名 = 来源段拼写」（即 `apk` / `ext` / `data`）。
+     *
+     * 命中时 `AssetURI::Parse` 会把 `pack_name` 填成这个名字；`Pack` 不在其列
+     * （它的挂载名来自 `pack(<name>)` 的参数）。
+     */
+    bool IsReservedMountSource(AssetSourceKind kind);
 
     /**
      * 解析 `pack(<name>)` 来源段。
@@ -93,9 +133,12 @@ namespace hgl::asset
     /// 来源拼写表唯一真源。
     inline constexpr AssetSourceKindDesc AssetSourceKindTable[] =
     {
-        { AssetSourceKind::Builtin,      "builtin" },
-        { AssetSourceKind::File,         "file"    },
-        { AssetSourceKind::RenderTarget, "rt"      },
+        { AssetSourceKind::Builtin,          "builtin" },
+        { AssetSourceKind::File,             "file"    },
+        { AssetSourceKind::RenderTarget,     "rt"      },
+        { AssetSourceKind::AndroidPackage,   "apk"     },
+        { AssetSourceKind::ExternalStorage,  "ext"     },
+        { AssetSourceKind::AppData,          "data"    },
     };
     const char     *GetAssetTypeName(AssetType type);
     const char     *GetAssetTypeLabel(AssetType type);
@@ -129,7 +172,14 @@ namespace hgl::asset
      * - `geo:pack(res):models/hero`             —— **首选**：逻辑路径，无扩展名
      * - `geo:pack(res):id:0190f2c1…`            —— 按身份寻址，与路径层次完全无关
      * - `pack(res):models/hero`                 —— 省略类型（由 `default_type` 补齐）
+     * - `geo:apk:models/hero`                   —— 安装包内只读资源（挂载名固定 `apk`）
+     * - `geo:ext:ULRE/res/models/hero`          —— 外部存储目录（挂载名固定 `ext`）
+     * - `geo:data:patch/models/hero`            —— 应用私有可写目录（挂载名固定 `data`）
      * - `foo:file:bar.dat`                      —— 未注册类型（`type` 保持 `Unknown`，`type_name` 留原拼写）
+     *
+     * `apk` / `ext` / `data` 三段与 `pack(<name>)` 走**同一套**挂载表定位逻辑，
+     * 只是挂载名由平台保留、根路径由平台决定；见 `AssetSourceKind` 的说明与
+     * `IsMounted()`。
      *
      * ## 为什么包裹里的定位段**不该**带扩展名
      *
@@ -171,8 +221,10 @@ namespace hgl::asset
         AnsiString      source_name;    ///<来源段原拼写
 
         /**
-         * `source == AssetSourceKind::Pack` 时的挂载名（`pack(<name>)` 括号里那段）。
-         * 其它来源恒为空。挂载表按这个名字查找真实后端，**target 只是包裹内相对路径**。
+         * 挂载名：`pack(<name>)` 括号里那段，或 `apk` / `ext` / `data` 的保留名。
+         *
+         * 只有 `IsMounted()` 为真时非空。挂载表按这个名字查找真实后端，
+         * **target 只是挂载根之下的相对路径**。
          */
         AnsiString      pack_name;
 
@@ -185,6 +237,24 @@ namespace hgl::asset
         bool IsBuiltin ()const{return source==AssetSourceKind::Builtin;}
         bool IsFile    ()const{return source==AssetSourceKind::File;}
         bool IsPack    ()const{return source==AssetSourceKind::Pack&&!pack_name.IsEmpty();}
+
+        /**
+         * 是否「经挂载表定位」的 URI。
+         *
+         * = `pack(<name>)` ∪ `apk` ∪ `ext` ∪ `data`。这四类的共同点是完全一样的：
+         * 拿 `pack_name` 去挂载表查后端，再由后端回答字节流，URI 的 target 段
+         * 都是挂载根之下的相对路径。
+         *
+         * **新代码一律用本判据，不要用 `IsPack()`**：`IsPack()` 只认真正的
+         * `pack(<name>)` 语法（语义保持不变，以免已有依赖它的历史行为被悄悄改写），
+         * 用它做「要不要走挂载表」的分流会让 `geo:apk:` 之类的 URI 漏到
+         * 「按物理路径拼盘」那条路上去 —— 那正是本套 URI 想消灭的行为。
+         */
+        bool IsMounted ()const{return !pack_name.IsEmpty()
+            &&(source==AssetSourceKind::Pack
+              ||source==AssetSourceKind::AndroidPackage
+              ||source==AssetSourceKind::ExternalStorage
+              ||source==AssetSourceKind::AppData);}
 
         /// 定位段是否是「按身份寻址」（`id:<32 hex>`）。
         bool IsIDTarget()const;

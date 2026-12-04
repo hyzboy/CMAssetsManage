@@ -548,6 +548,13 @@ namespace hgl::asset
 
         bool IsReadOnly()const{return only_read;}
 
+        /// 目录型后端有真实根目录，上层据此拼物理路径（见 AssetSource::GetPhysicalRoot）。
+        bool GetPhysicalRoot(OSString &out_root)const override
+        {
+            out_root=root_path;
+            return !out_root.IsEmpty();
+        }
+
         bool hasNameAccess()const override{return true;}
         bool hasIDAccess()const override{return mount_options.build_index;}
 

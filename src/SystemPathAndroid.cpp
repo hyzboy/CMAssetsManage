@@ -9,7 +9,13 @@
 
 namespace hgl::asset
 {
-    // These can be set by the application through JNI
+    /*
+     * 这三个静态变量由 Java/Kotlin 层通过 JNI 写入，写入方是主线程（Activity /
+     * Application 的 onCreate），读取方是挂载流程所在线程。**约定：必须在挂载
+     * 任何 Android 来源之前全部设好**（`AutoMountAndroidSources` 之前），此后只读。
+     * 这条约定换来的是运行期零锁开销；若将来出现「挂载后再设路径」的需求，
+     * 再补 `hgl::Mutex`，不要在读取侧各自加锁。
+     */
     static OSString android_external_storage_path;
     static OSString android_cache_path;
     static OSString android_files_path;
@@ -17,6 +23,10 @@ namespace hgl::asset
     /**
      * Set Android-specific paths from Java/Kotlin layer
      * Call these from your Android Activity/Application
+     *
+     * 传空串等价于「撤销」：该类型随即变成不可用（见 `IsSystemPathAvailable`），
+     * 挂载层会跳过它。这样 Java 层权限被拒时可以如实告知 C++ 层，而不是留一个
+     * 看似有值实则无权的目录。
      */
     void SetAndroidExternalStoragePath(const OSString& path)
     {
@@ -152,19 +162,37 @@ namespace hgl::asset
 
     bool IsSystemPathAvailable(SystemPathType type)
     {
+        /*
+         * 判据只看「Java 层有没有真的把路径交给我们」，不看 GetSystemPath() 是否非空：
+         * 后者对 ExternalAssets / Documents / … 会回落到 `$EXTERNAL_STORAGE` 或
+         * `/sdcard` 这类**猜测值**（Android 11+ 上基本不可读）。若据此判定「可用」，
+         * 挂载层就会挂出一个空包，之后每次查找都以「资产不存在」的形式失败。
+         *
+         * 同理 PrivateAssets 返回的是标记串 "assets"，它只能交给 AAssetManager，
+         * 对 filesystem 而言不是可用路径 —— 故返回 false，由 AndroidPackage
+         * 后端单独走 AAsset。
+         */
         switch(type)
         {
             case SystemPathType::Executable:
+                return true;            // /proc/self/exe 在 Android 上总能读到
+
             case SystemPathType::PrivateAssets:
+                return false;           // 标记串，非文件系统路径
+
             case SystemPathType::ExternalAssets:
-            case SystemPathType::AppData:
-            case SystemPathType::AppTemp:
             case SystemPathType::AppPublic:
             case SystemPathType::Documents:
             case SystemPathType::Music:
             case SystemPathType::Pictures:
             case SystemPathType::Videos:
-                return true;
+                return !android_external_storage_path.IsEmpty();
+
+            case SystemPathType::AppData:
+                return !android_files_path.IsEmpty();
+
+            case SystemPathType::AppTemp:
+                return !android_cache_path.IsEmpty();
 
             default:
                 return false;

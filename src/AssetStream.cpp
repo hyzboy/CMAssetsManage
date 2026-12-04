@@ -39,7 +39,13 @@ namespace hgl::asset
 
         switch(uri.source)
         {
+            // 四类「经挂载表定位」的来源共用同一条路径：拿 pack_name 查后端，
+            // 由后端回答字节流。apk / ext / data 只是挂载名与根路径由平台固定的
+            // pack —— 分流处若各写一遍，就会出现「URI 解析认得、流层不认得」。
             case AssetSourceKind::Pack:
+            case AssetSourceKind::AndroidPackage:
+            case AssetSourceKind::ExternalStorage:
+            case AssetSourceKind::AppData:
             {
                 AssetSource *src=GetSource(uri.pack_name);
 
