@@ -25,7 +25,26 @@ geo:pack(res):geo/unit_cube.geo.toml
 | `geo:pack(res):id:0190f2c1…` | 按资产身份寻址，与路径层次无关 |
 | `geo:pack(res):models/hero.geo.toml` | 历史写法（带物理扩展名），仍可解析 |
 | `pack(res):models/hero` | 省略类型，由调用方 `default_type` 补齐 |
+| `geo:apk:models/hero` | 安装包内只读资源（保留挂载名 `apk`） |
+| `geo:ext:ULRE/res/models/hero` | 外部存储资源（保留挂载名 `ext`） |
+| `geo:data:patch/models/hero` | 应用私有可写目录（保留挂载名 `data`） |
 | `geo:pack:foo` | **不是**包裹（`pack` 单独一段非法），整段落回 target |
+
+`apk` / `ext` / `data` 与 `pack(<name>)` **共用同一张挂载表**，只是挂载名与根路径
+由平台固定，写 URI 的人不必知道设备上的绝对路径。因此判断「要不要走挂载表」
+请用 `AssetURI::IsMounted()`，**不要**用 `IsPack()` —— 后者只认真正的
+`pack(<name>)` 语法（保持历史行为不变），用它分流会让 `geo:apk:` 漏到
+「按物理路径拼盘」那条路上。
+
+## 「资源包」不是 APK
+
+本工程里说「包 / 资源包 / pack」，指的始终是**一个被挂载的资源目录**
+（如 `E:/ULRE/res`、`E:/ULRE/ShaderLibrary`），或将来由它编译出的归档文件。
+它与应用**安装包的打包/签名/发布**（APK、AAB、ipa）没有任何关系：
+本模块只负责「资源在哪、怎么按 URI 取到字节」，不产出一个可安装文件，
+也不碰 Gradle / 签名 / manifest 合并。Android 相关的部分只有两件：
+随包的只读 `assets/` 如何被枚举与读取（`apk`），以及可热更目录落在哪
+（`ext` / `data`）。
 
 拼写规则：大小写不敏感的 `pack(` … `)`，名字为 1..32 个 `[A-Za-z0-9_-]`。
 名字保留原拼写并由挂载表区分大小写。
@@ -160,7 +179,7 @@ UnregisterAssetsSource("res");   // 注销并释放
 ```toml
 manifest_version = 1
 pack_name        = "res"
-hash_algorithm   = "BLAKE3"     # 包级统一的内容哈希算法，作用于所有条目
+hash_algorithm   = "XXH3-128"   # 包级统一的内容哈希算法，作用于所有条目
 updated_at       = 1730000000
 
 [[assets]]
@@ -198,14 +217,18 @@ hash  = "5d41…"                 # 可为缺省（尚未计算）
 换入索引用 `AssetIndexTable::CopyFrom()`：一次写锁内整体替换。逐条
 `Clear`/`Add` 会让并发读者看到半张索引 —— 那比看到旧索引糟得多。
 
-### 离线工具 `AssetManifestTool`
+### 命令行工具 `AssetManifestTool`
 
 运行期**不计算**内容哈希（十万个资产每次启动读一遍是分钟级开销），
 内容指纹由独立 CLI 在「能容忍慢」的时机产生：
 
 ```
-AssetManifestTool <目录> [--check-only | --update] [--no-hash] [--algo=NAME]
+AssetManifestTool <目录> [--check-only | --update] [--no-hash] [--algo=NAME] [--write-id]
 ```
+
+- 扫描目录：`AssetManifestTool E:/ULRE/res`
+- 只校验不写盘（CI 闸门，有差异即非零退出）：`AssetManifestTool E:/ULRE/res --check-only`
+- 换算法全包重算：`AssetManifestTool E:/ULRE/res --algo=BLAKE3-256`
 
 | 选项 | 作用 |
 |---|---|
@@ -213,12 +236,30 @@ AssetManifestTool <目录> [--check-only | --update] [--no-hash] [--algo=NAME]
 | `--check-only` | 只校验；有差异或哈希失败时退出码 1（CI 闸门） |
 | `--no-hash` | 跳过内容哈希，只做结构校验 |
 | `--algo=<NAME>` | 强制换算法全包重算，并同步改写头部字段 |
+| `--write-id` | 在源文件首行补 `id = "..."` 字段（已带 id 的文件原样跳过） |
 
 退出码：`0` 一致 · `1` 存在差异或哈希失败 · `2` 参数/IO 错误。
 
 工具刻意**复用** `CreateSourceByFilesystem()` 取扫描结果，而不是自己再写一遍：
 工具与运行期一旦对「什么算资产」有分歧，清单就会在两者之间反复抖动，
 而那种抖动极难定位。
+
+同理，CLI 本身只是参数解析加日志外壳 —— 扫描、比对、哈希、写盘全部走
+`src/Tools/AssetToolsCommon/` 的 `UpdatePack()`。命令行和 GUI 因此不可能给出
+两种结论，回归测试（`test/TestPackManagerModel.cpp`）也只测内核、不需要 Qt。
+
+### 图形工具 `AssetPackManager`
+
+`src/Tools/AssetPackManager/` 是同一内核的 Qt 外壳，界面是资源管理器 / p4view 那种布局：
+左上选包（含「未打包目录」这一项），左下目录树带 `目录/文件/资产/状态` 徽标，
+右侧文件列表按状态着色（绿=已收录、蓝=待更新、橙=未收录、红=清单有盘上没、灰=非资产），
+下方日志栏把工具输出与**每一条差异**逐行打出来。操作是单包/批量的
+「检查 · 更新 · 打包 · 一键更新全部 · 扫描未打包目录」，外加挂载条目的增删改与
+未打包目录的就地登记（右键「登记为资源包…」）。
+
+详见 `src/Tools/AssetPackManager/README.md`。要点是它**只写文本**
+（`.asset_manifest.toml` 与 `asset_mount.toml`），不产任何归档；
+`only_read = true` 的包一律不写。
 
 ## 迁移到真实包裹文件
 
@@ -245,6 +286,10 @@ AssetManifestTool <目录> [--check-only | --update] [--no-hash] [--algo=NAME]
 - `inc/hgl/asset/AssetStream.h` —— 统一取流入口 `OpenAssetStream()`
 - `inc/hgl/asset/AssetDependencyGraph.h` —— 资产正反向依赖图
 - `src/AssetSourceFilesystem.cpp` —— 目录包裹实现（扫描 + 对拍）
-- `src/Tools/AssetManifestTool/` —— 离线清单校验与内容哈希工具
+- `src/Tools/AssetToolsCommon/` —— Qt-free 内核：`ManifestOps`（扫描/比对/写清单）、
+  `MountTable`（保注释读写挂载表）、`PackManagerModel`（包状态与未打包目录发现）
+- `src/Tools/AssetManifestTool/` —— 离线清单校验与内容哈希 CLI（内核的薄壳）
+- `src/Tools/AssetPackManager/` —— 资源包管理器 Qt GUI（同一个内核，见其 `README.md`）
+- `test/TestPackManagerModel.cpp` —— 内核与模型的行为回归（不依赖 Qt）
 - `doc/AssetDependency.md` —— 依赖机制
 - `test/TestAssetPack.cpp` / `TestAssetIndex.cpp` / `TestAssetManifest.cpp` —— 契约回归基线

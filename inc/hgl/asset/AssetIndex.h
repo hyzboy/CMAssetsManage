@@ -39,8 +39,8 @@
  * ── 与内容哈希的分工 ──────────────────────────────────────────────────────
  *
  * `content_hash` 是本表**唯一**一个「不由挂载期产生」的字段：它由离线工具
- * `AssetManifestTool` 按包级统一算法（默认 BLAKE3）算出后回写清单。
- * 运行时只读它、从不计算 —— 挂载期扫一遍目录就要等 BLAKE3 把所有资产读一遍，
+ * `AssetManifestTool` 按包级统一算法（默认 `XXH3-128`）算出后回写清单。
+ * 运行时只读它、从不计算 —— 挂载期扫一遍目录就要等哈希把所有资产读一遍，
  * 那是不可接受的启动开销。
  */
 
@@ -156,7 +156,9 @@ namespace hgl::asset
         UnorderedMap<AssetID, AssetIndexEntry> by_id;
         UnorderedMap<U8String, AssetID>        by_path;
 
-        /// 包级统一的内容哈希算法名（`BLAKE3` / `MD5` / ...）。空 = 尚未声明。
+        /// 包级统一的内容哈希算法名。取值来自 `CMHash` 的算法注册表
+        /// （如 `XXH3-128` / `BLAKE3` / `MD5`，区分大小写），本层不维护白名单。
+        /// 空 = 尚未声明，按 `kDefaultContentHashAlgorithm` 处理。
         AnsiString hash_algorithm;
 
     public:
