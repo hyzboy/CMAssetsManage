@@ -18,8 +18,16 @@ IF(NOT TARGET CMHash)
     RETURN()
 ENDIF()
 
+# 扫描/对拍/哈希/写回的唯一实现在 AssetToolsCommon 内核里（GUI 与回归测试同源），
+# 本工具只是它的一层命令行外壳。内核不可用时不构建工具，而不是退回一份重复代码。
+IF(NOT TARGET AssetToolsCommon)
+    MESSAGE(STATUS "AssetManifestTool: AssetToolsCommon is not in this build, skipping the tool")
+    RETURN()
+ENDIF()
+
 add_executable(AssetManifestTool main.cpp)
 
+target_link_libraries(AssetManifestTool PRIVATE AssetToolsCommon)
 target_link_libraries(AssetManifestTool PRIVATE CMAssetsManage)
 target_link_libraries(AssetManifestTool PRIVATE CMHash)
 target_link_libraries(AssetManifestTool PRIVATE CMCore)
