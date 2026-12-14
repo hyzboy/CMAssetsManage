@@ -3,7 +3,7 @@
 /**
  * 资产对象 / 属性反射注解
  *
- * 设计口径（2026-10-29 定稿）：与 `inc/hgl/graph/BufferAnnotation.h` 同族，但面向
+ * 设计口径（2026-10-29 定稿）：与 `inc/hgl/graph/contracts/BufferAnnotation.h` 同族，但面向
  * **资产层对象**（几何规约、图元规约、材质配方、场景编排……），而不是 GPU 缓冲结构。
  *
  * 三条规则：

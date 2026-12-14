@@ -55,7 +55,7 @@
  *      写进别的命名空间会导致登记表挂到错误的 `EnumMeta` 上；
  *      `HGL_ENUM_END(TYPE)` / `HGL_FLAGS_END(TYPE)` 末尾的 static_assert
  *      会把这种错误在编译期直接拦下。
- *   2. `TYPE` 要写**完全限定名**（如 `hgl::graph::SkyMode`），因为登记块
+ *   2. `TYPE` 要写**完全限定名**（如 `hgl::scene::SkyMode`），因为登记块
  *      位于全局作用域；`END` 里重复一次是为了校验登记位置。
  *   3. 说明文字（DESC）是 UTF-8 字面量，只给 GUI 显示用，编译期不参与运算；
  *      不需要说明时传 `nullptr`。
@@ -541,7 +541,7 @@ namespace hgl::serialize
 // 用 `FlagEnum` 概念约束死了：只有显式 `HGL_FLAGS_BEGIN` 登记过的类型才会
 // 参与重载，对其它任何类型（包括普通枚举与整型）完全不可见，不会造成歧义。
 //
-// 放在全局命名空间是刻意的：枚举可能声明在 `hgl::graph`、`hgl::mtl` 等任意
+// 放在全局命名空间是刻意的：枚举可能声明在 `hgl::scene`、`hgl::mtl` 等任意
 // 命名空间里，只有全局作用域的重载才能被这些命名空间里的无限定查找命中。
 
 template <::hgl::serialize::FlagEnum T>

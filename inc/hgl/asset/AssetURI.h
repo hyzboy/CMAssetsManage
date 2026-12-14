@@ -204,7 +204,7 @@ namespace hgl::asset
      * 首段 `file` / `rt` 不是资产类型，而是来源，于是被识别成「来源段」，
      * 类型留给调用方的 `default_type`（纹理侧传 `AssetType::Texture`）。
      * 因此老的纹理 URI 文本无需改写即可被本解析器读懂；
-     * `hgl::graph` 侧另有 `ToAssetURI` / `FromAssetURI` 做 `TextureURI` 往返。
+     * `hgl::scene` 侧另有 `ToAssetURI` / `FromAssetURI` 做 `TextureURI` 往返。
      *
      * ## 分隔符规则
      *

@@ -130,10 +130,10 @@ namespace hgl::serialize
      *
      * 生成物形如：
      * ```cpp
-     * template<> struct StructSerializer<hgl::graph::SceneSpec>
+     * template<> struct StructSerializer<hgl::scene::SceneSpec>
      * {
      *     static constexpr bool defined = true;
-     *     static void Do(Archive &ar, hgl::graph::SceneSpec &v);
+     *     static void Do(Archive &ar, hgl::scene::SceneSpec &v);
      * };
      * ```
      * 这里只前置声明 `Archive`，因此生成头可以在包含 `Archive.h` 之后再定义 `Do`，

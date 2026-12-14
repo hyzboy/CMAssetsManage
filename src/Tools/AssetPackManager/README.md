@@ -147,7 +147,7 @@ AssetPackManager.exe [工作区根目录]
 
 - 清单里 `id` 是 **UUIDv7**，不是从路径或内容派生的。所以扫描时必须读旧清单
   （`load_manifest = true`），否则每次扫描都会给同一批资产发新 id，跨资产引用全断。
-- 挂载表的 `only_read` 由 `ULRE/src/SceneGraph/asset/AssetSourceMount.cpp` 解析并转给
+- 挂载表的 `only_read` 由 `ULRE/src/Scene/asset/AssetSourceMount.cpp` 解析并转给
   `CreateSourceByFilesystem`；本工具写的字段与引擎读的是同一份约定。
 - 差异行（`新增 / 已删 / 内容变化 / 元信息变化 / 改名 / 哈希失败`）由内核
   `PackDiffSummary::FormatOneLine()` 统一生成，CLI 日志、GUI 状态条与详情提示共用一份措辞。
