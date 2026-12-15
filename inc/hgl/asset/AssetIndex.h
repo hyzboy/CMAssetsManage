@@ -83,6 +83,10 @@ namespace hgl::asset
 
         // 伴生源文件元数据（当 physical_path 是烘焙产物时，记录其源文件）
         U8String    source_file;                    ///<源文件物理相对路径（可为空）
+        uint64      source_size = 0;                ///<烘焙源文件字节数
+        uint64      source_mtime = 0;               ///<烘焙源文件时间戳
+        uint64      observed_source_size = 0;       ///<本次扫描观察到的源文件字节数（不落盘）
+        uint64      observed_source_mtime = 0;      ///<本次扫描观察到的源文件时间戳（不落盘）
         AnsiString  source_hash;                    ///<烘焙时源文件内容哈希（可为空）
         uint64      bake_time = 0;                  ///<烘焙时间戳（可为 0）
         bool        is_baked = false;               ///<当前 physical_path 是否为烘焙产物

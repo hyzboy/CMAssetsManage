@@ -464,6 +464,9 @@ namespace hgl::asset
             if(source_field&&source_field->IsString())
                 entry.source_file = source_field->GetString();
 
+            entry.source_size = FieldUInt(item,"source_size",number)?number:0;
+            entry.source_mtime = FieldUInt(item,"source_mtime",number)?number:0;
+
             AnsiString src_hash_text;
             if(FieldText(item,"source_hash",src_hash_text))
                 entry.source_hash=src_hash_text;
@@ -552,7 +555,11 @@ namespace hgl::asset
                 AppendKeyText(out,"hash",entry->content_hash.c_str());
 
             if(entry->HasSourceFile())
+            {
                 AppendKeyU8(out,"source_file",entry->source_file);
+                AppendKeyInt(out,"source_size",entry->source_size);
+                AppendKeyInt(out,"source_mtime",entry->source_mtime);
+            }
 
             if(entry->HasSourceHash())
                 AppendKeyText(out,"source_hash",entry->source_hash.c_str());

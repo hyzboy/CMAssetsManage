@@ -193,6 +193,7 @@ namespace
             Check(t1 == AssetType::Model && t2 == AssetType::Model && l1 == l2 && l1 == U8("m/hero"),
                   "model.toml 与 model 推导出同一身份");
             AssetIndexEntry src = MakeEntry("m/hero.model.toml", AssetType::Model);
+            src.size = 4096;
             src.mtime = 200;
             AssetIndexEntry baked = MakeEntry("m/hero.model", AssetType::Model);
             baked.mtime = 100;
@@ -203,6 +204,8 @@ namespace
             AssetIndexEntry out;
             Check(table.FindByPath(AssetType::Model, U8("m/hero"), out) && out.is_baked, "模型索引切到烘焙产物");
             Check(out.source_file == U8("m/hero.model.toml"), "保留伴生源文件路径");
+            Check(out.source_size == 4096 && out.source_mtime == 200,
+                  "保留烘焙时源文件 size/mtime");
         }
 
         // 键的拼写

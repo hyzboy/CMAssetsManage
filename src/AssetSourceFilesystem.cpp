@@ -484,13 +484,28 @@ namespace hgl::asset
                 entry.mtime        =chosen_asset->mtime;
                 entry.content_hash =final_content_hash;
                 entry.is_baked     =chosen_is_baked;
+                if(source_asset)
+                {
+                    entry.observed_source_size=source_asset->size;
+                    entry.observed_source_mtime=source_asset->mtime;
+                }
 
                 if(chosen_is_baked&&source_asset)
                 {
                     entry.source_file=source_asset->physical_path;
                     entry.bake_time  =baked_asset->mtime;
-                    if(path_found&&old_entry.HasSourceHash()&&old_entry.source_file==source_asset->physical_path)
+                    if(path_found&&old_entry.HasSourceFile()
+                     &&old_entry.source_file==source_asset->physical_path)
+                    {
+                        entry.source_size=old_entry.source_size;
+                        entry.source_mtime=old_entry.source_mtime;
                         entry.source_hash=old_entry.source_hash;
+                    }
+                    else
+                    {
+                        entry.source_size=source_asset->size;
+                        entry.source_mtime=source_asset->mtime;
+                    }
                 }
 
                 AnsiString conflict;

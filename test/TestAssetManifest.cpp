@@ -174,6 +174,8 @@ namespace
 
         AssetIndexEntry hero  = MakeEntry("models/hero.geo.fb", "0123456789abcdef");
         hero.source_file = U8("models/hero.geo.toml");
+        hero.source_size = 2048;
+        hero.source_mtime = 1729800000;
         hero.source_hash = "source12345678";
         hero.bake_time   = 1729900000;
 
@@ -220,6 +222,8 @@ namespace
         Check(out.mtime == 1729900000, "mtime 一致");
         CheckText(out.content_hash, "0123456789abcdef", "content_hash 一致");
         Check(out.source_file == U8("models/hero.geo.toml"), "source_file 伴生字段一致");
+        Check(out.source_size == 2048, "source_size 伴生字段一致");
+        Check(out.source_mtime == 1729800000, "source_mtime 伴生字段一致");
         CheckText(out.source_hash, "source12345678", "source_hash 伴生哈希一致");
         Check(out.bake_time == 1729900000, "bake_time 一致");
 

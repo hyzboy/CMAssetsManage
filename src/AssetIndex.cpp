@@ -475,6 +475,8 @@ namespace hgl::asset
                     }
 
                     existing_entry.source_file = entry.physical_path;
+                    existing_entry.source_size = entry.size;
+                    existing_entry.source_mtime = entry.mtime;
                     if(entry.HasContentHash())
                         existing_entry.source_hash = entry.content_hash;
                     by_id.Update(existing_id, existing_entry);
@@ -486,6 +488,8 @@ namespace hgl::asset
                     AssetIndexEntry new_entry = entry;
                     new_entry.is_baked = true;
                     new_entry.source_file = existing_entry.physical_path;
+                    new_entry.source_size = existing_entry.size;
+                    new_entry.source_mtime = existing_entry.mtime;
                     if(existing_entry.HasContentHash())
                         new_entry.source_hash = existing_entry.content_hash;
 
