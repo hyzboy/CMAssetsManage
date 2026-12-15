@@ -162,6 +162,14 @@ namespace hgl::asset
         return false;
     }
 
+    bool IsBakedFormatSuffixForType(AssetType type, const U8String &suffix)
+    {
+        if(IsBakedFormatSuffix(suffix))
+            return true;
+
+        return type==AssetType::Model && hgl::stricmp(suffix.c_str(),u8"model")==0;
+    }
+
     bool DeriveLogical(const U8String &physical_path, AssetType declared_type,
                        AssetType &out_type, U8String &out_logical)
     {
@@ -423,9 +431,9 @@ namespace hgl::asset
                 U8String suffix_new   = (dot_new >= 0)   ? entry.physical_path.SubString(dot_new + 1) : U8String();
 
                 const bool exist_is_src   = IsSourceFormatSuffix(suffix_exist);
-                const bool exist_is_baked = IsBakedFormatSuffix(suffix_exist);
+                const bool exist_is_baked = IsBakedFormatSuffixForType(entry.type, suffix_exist);
                 const bool new_is_src     = IsSourceFormatSuffix(suffix_new);
-                const bool new_is_baked   = IsBakedFormatSuffix(suffix_new);
+                const bool new_is_baked   = IsBakedFormatSuffixForType(entry.type, suffix_new);
 
                 // 伴生前提：基本物理名在大小写折叠后必须一致，且恰好一个源一个产物
                 const U8String base_exist = StripAssetFormatSuffix(existing_entry.physical_path);

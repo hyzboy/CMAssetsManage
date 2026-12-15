@@ -109,6 +109,9 @@ namespace hgl::asset
     /// 判断格式后缀是否为烘焙二进制产物（fb / flat / bin）
     bool IsBakedFormatSuffix(const U8String &suffix);
 
+    /// 类型感知的烘焙产物判定：Model 资产的 `.model` 是 `.model.toml` 的烘焙产物。
+    bool IsBakedFormatSuffixForType(AssetType type, const U8String &suffix);
+
     /**
      * 从物理相对路径推导出「资产类型 + 逻辑路径」。
      *

@@ -352,7 +352,7 @@ namespace hgl::asset
                     else
                         grp->extra_conflicts.Add(scanned);
                 }
-                else if(IsBakedFormatSuffix(suffix))
+                else if(IsBakedFormatSuffixForType(scanned->type, suffix))
                 {
                     if(!grp->baked_asset)
                         grp->baked_asset=scanned;

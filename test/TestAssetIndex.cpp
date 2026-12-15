@@ -181,6 +181,29 @@ namespace
         Check(IsAssetFormatSuffix(U8("bin")), "bin 是格式后缀");
         Check(!IsAssetFormatSuffix(U8("geo")), "geo 不是格式后缀");
         Check(!IsAssetFormatSuffix(U8("")), "空串不是格式后缀");
+        Check(IsBakedFormatSuffixForType(AssetType::Model, U8("model")), ".model 是 Model 的烘焙后缀");
+        Check(!IsBakedFormatSuffixForType(AssetType::Geometry, U8("model")), ".model 只对 Model 类型是烘焙后缀");
+        Check(!IsBakedFormatSuffix(U8("model")), "通用烘焙后缀表不扩大");
+
+        {
+            AssetType t1 = AssetType::Unknown, t2 = AssetType::Unknown;
+            U8String l1, l2;
+            Check(DeriveLogical(U8("m/hero.model.toml"), AssetType::Unknown, t1, l1), "model.toml 推导成功");
+            Check(DeriveLogical(U8("m/hero.model"), AssetType::Unknown, t2, l2), "model 二进制推导成功");
+            Check(t1 == AssetType::Model && t2 == AssetType::Model && l1 == l2 && l1 == U8("m/hero"),
+                  "model.toml 与 model 推导出同一身份");
+            AssetIndexEntry src = MakeEntry("m/hero.model.toml", AssetType::Model);
+            src.mtime = 200;
+            AssetIndexEntry baked = MakeEntry("m/hero.model", AssetType::Model);
+            baked.mtime = 100;
+            baked.is_baked = true;
+            AssetIndexTable table;
+            Check(table.TryAddStrict(src), "先加入 model.toml 源");
+            Check(table.TryAddStrict(baked), "model 与 model.toml 是合法伴生");
+            AssetIndexEntry out;
+            Check(table.FindByPath(AssetType::Model, U8("m/hero"), out) && out.is_baked, "模型索引切到烘焙产物");
+            Check(out.source_file == U8("m/hero.model.toml"), "保留伴生源文件路径");
+        }
 
         // 键的拼写
         CheckU8(MakeIndexPathKey(AssetType::Geometry, U8("models/hero")), "geo:models/hero",
