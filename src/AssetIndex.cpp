@@ -99,6 +99,8 @@ namespace hgl::asset
                 { "material_data", AssetType::MaterialData,   false },
                 { "primitive",     AssetType::Primitive,      false },
                 { "geometry",      AssetType::Geometry,       false },
+                { "skeleton",      AssetType::Skeleton,       false },
+                { "anim",          AssetType::Animation,      false },
                 { "Tex2D",         AssetType::Texture,        true  },
                 { "TexCube",       AssetType::Texture,        true  },
                 { "TexOct",        AssetType::Texture,        true  },

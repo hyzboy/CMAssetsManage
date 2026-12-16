@@ -171,6 +171,15 @@ namespace
               "primitive.toml 经历史别名进索引");
         Check(type == AssetType::Primitive, "primitive.toml 类型 = Primitive");
 
+        Check(DeriveLogical(U8("CesiumMan.ModelAsset/CesiumMan.Armature.skeleton"), AssetType::Unknown, type, logical),
+              ".skeleton 进索引");
+        Check(type == AssetType::Skeleton, ".skeleton 类型 = Skeleton");
+        CheckU8(logical, "CesiumMan.ModelAsset/CesiumMan.Armature", ".skeleton 后缀被剥掉");
+        Check(DeriveLogical(U8("CesiumMan.ModelAsset/CesiumMan.anim0.anim"), AssetType::Unknown, type, logical),
+              ".anim 进索引");
+        Check(type == AssetType::Animation, ".anim 类型 = Animation");
+        CheckU8(logical, "CesiumMan.ModelAsset/CesiumMan.anim0", ".anim 后缀被剥掉");
+
         Check(ParseAssetType(AnsiString("recipe")) == AssetType::Unknown,
               "URI 类型段不认别名拼写");
 

@@ -54,6 +54,10 @@ namespace
         Check(AnsiString(GetAssetTypeName(AssetType::MaterialRecipe)) == "rcp", "GetAssetTypeName(rcp)");
         Check(AnsiString(GetAssetTypeName(AssetType::Primitive)) == "prim", "GetAssetTypeName(prim)");
         Check(AnsiString(GetAssetTypeName(AssetType::Model)) == "model", "GetAssetTypeName(model)");
+        Check(AnsiString(GetAssetTypeName(AssetType::Skeleton)) == "skel", "GetAssetTypeName(skel)");
+        Check(AnsiString(GetAssetTypeName(AssetType::Animation)) == "anim", "GetAssetTypeName(anim)");
+        Check(ParseAssetType("skel") == AssetType::Skeleton, "ParseAssetType(skel)");
+        Check(ParseAssetType("ANIM") == AssetType::Animation, "ParseAssetType(ANIM) 应大小写不敏感");
 
         Check(ParseAssetType("geo") == AssetType::Geometry, "ParseAssetType(geo)");
         Check(ParseAssetType("GEO") == AssetType::Geometry, "ParseAssetType(GEO) 应大小写不敏感");

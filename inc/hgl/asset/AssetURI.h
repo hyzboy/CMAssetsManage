@@ -23,8 +23,10 @@ namespace hgl::asset
         Model,              ///<`model` —— 模型资产（.model 包）
         MaterialData,       ///<`mtldata`—— 材质数据块（`MaterialDataBlockAsset`）
         Environment,        ///<`env`   —— 环境配置（`EnvironmentAsset`）
+        Skeleton,           ///<`skel`  —— 骨架资产（`.skeleton` MiniPack）
+        Animation,          ///<`anim`  —— 动画片段资产（`.anim` MiniPack）
 
-        ENUM_CLASS_RANGE(Geometry, Environment)
+        ENUM_CLASS_RANGE(Geometry, Animation)
     };
 
     /**
@@ -122,6 +124,8 @@ namespace hgl::asset
         { AssetType::Model,          "model", "model"           },
         { AssetType::MaterialData,   "mtldata", "material_data"  },
         { AssetType::Environment,    "env",     "environment"    },
+        { AssetType::Skeleton,       "skel",    "skeleton"       },
+        { AssetType::Animation,      "anim",    "animation"      },
     };
 
     struct AssetSourceKindDesc
