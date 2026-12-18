@@ -54,6 +54,14 @@ namespace hgl
         request.SetDestinationBuffer(dest_buffer,dest_capacity);
     }
 
+    LoadedFile::LoadedFile(const OSString &filename,uint64 range_offset,uint64 range_length)
+        :request(filename)
+    {
+        meta.source_path=filename;
+        request.SetRange(range_offset,range_length);
+        path_key=MakeLoadedFileKey(filename)+OS_TEXT("#range:")+OSString::numberOf(range_offset)+OS_TEXT(":")+OSString::numberOf(range_length);
+    }
+
     bool LoadedFile::OnLoadPayload()
     {
         // 字节已由读盘线程写入 request；空文件(0 字节)同样视为成功

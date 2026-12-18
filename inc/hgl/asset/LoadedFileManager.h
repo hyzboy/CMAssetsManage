@@ -330,6 +330,23 @@ namespace hgl
                                 void *task_user_data=nullptr,
                                 uint64 expected_bytes=0);
 
+        /// 范围读取：只读取 [offset,offset+length)，缓存/合并键包含范围，禁止整读兜底。
+        FileLoadId SubmitRange(const OSString &filename,uint64 offset,uint64 length,
+                               LoadedFileHandler *handler,
+                               io::AsyncFilePriority priority=io::AsyncFilePriority::Normal,
+                               io::AsyncFileByteSource *source=nullptr,
+                               void *task_user_data=nullptr,
+                               uint64 expected_bytes=0);
+
+        /// 一次性直读范围到调用方缓冲；不进入弱表缓存。拒绝/失败时缓冲仍归调用方。
+        FileLoadId SubmitRangeDirect(const OSString &filename,uint64 offset,uint64 length,
+                                     void *dest_buffer,int64 dest_capacity,
+                                     LoadedFileHandler *handler,
+                                     io::AsyncFilePriority priority=io::AsyncFilePriority::Normal,
+                                     io::AsyncFileByteSource *source=nullptr,
+                                     void *task_user_data=nullptr,
+                                     uint64 expected_bytes=0);
+
         /**
          * @brief CN: 取消一个尚未回调的请求。
          *        EN: Cancel a request that has not been dispatched yet.

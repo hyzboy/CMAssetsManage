@@ -379,6 +379,108 @@ namespace hgl
         return job->id;
     }
 
+    FileLoadId LoadedFileManager::SubmitRange(const OSString &filename,uint64 offset,uint64 length,
+                                              LoadedFileHandler *handler,io::AsyncFilePriority priority,
+                                              io::AsyncFileByteSource *source,void *task_user_data,uint64 expected_bytes)
+    {
+        if(!started||filename.IsEmpty()||length==0||offset>0x7fffffffffffffffULL||length>0x7fffffffffffffffULL||!handler)
+        {
+            delete source;
+            return 0;
+        }
+        const OSString key=MakeLoadedFileKey(filename)+OS_TEXT("#range:")+OSString::numberOf(offset)+OS_TEXT(":")+OSString::numberOf(length);
+        {
+            MutexLock guard(&table_lock);
+            LoadedFile *cached=nullptr;
+            if(files.Get(key,cached)&&cached)
+            {
+                delete source;
+                Job *job=new Job;
+                job->id=next_id++;
+                job->handler=handler;
+                job->task_user_data=task_user_data;
+                job->file=LoadedFilePtr(cached);
+                ++stats.submitted; ++stats.cache_hits;
+                jobs.Add(job->id,job); ready.Push(job);
+                return job->id;
+            }
+        }
+        ReadGroup *group=nullptr;
+        if(reading.Get(key,group)&&group)
+        {
+            delete source;
+            Job *job=new Job;
+            job->id=next_id++; job->handler=handler; job->task_user_data=task_user_data; job->group=group;
+            {
+                MutexLock guard(&group->waiters_lock);
+                group->handler_present=true;
+                group->waiters.Add(job);
+            }
+            ++stats.submitted; ++stats.merged_in_flight;
+            jobs.Add(job->id,job);
+            return job->id;
+        }
+        LoadedFile *file=new LoadedFile(filename,offset,length);
+        file->owner=this; file->path_key=key;
+        if(!file->Init())
+        {
+            delete source; ReleaseFile(file); return 0;
+        }
+        group=new ReadGroup;
+        group->file=LoadedFilePtr(file);
+        group->source=source;
+        group->handler_present=true;
+        Job *job=new Job;
+        job->id=next_id++; job->handler=handler; job->task_user_data=task_user_data; job->group=group;
+        group->waiters.Add(job); jobs.Add(job->id,job);
+        file->request.user_data=group;
+        file->request.byte_source=source;
+        file->request.expected_bytes=expected_bytes?expected_bytes:length;
+        reading.Add(key,group);
+        if(!loader.Submit(&file->request,priority))
+        {
+            reading.DeleteByKey(key); jobs.DeleteByKey(job->id); delete job; delete group; return 0;
+        }
+        ++stats.submitted;
+        return job->id;
+    }
+
+    FileLoadId LoadedFileManager::SubmitRangeDirect(const OSString &filename,uint64 offset,uint64 length,
+                                                    void *dest_buffer,int64 dest_capacity,
+                                                    LoadedFileHandler *handler,io::AsyncFilePriority priority,
+                                                    io::AsyncFileByteSource *source,void *task_user_data,uint64 expected_bytes)
+    {
+        if(!started||filename.IsEmpty()||length==0||offset>0x7fffffffffffffffULL||length>0x7fffffffffffffffULL||
+           !dest_buffer||dest_capacity<=0||length>(uint64)dest_capacity||!handler)
+        {
+            delete source;
+            return 0;
+        }
+        LoadedFile *file=new LoadedFile(filename);
+        file->owner=this;
+        if(!file->Init())
+        {
+            delete source; ReleaseFile(file); return 0;
+        }
+        file->path_key=MakeLoadedFileKey(filename)+OS_TEXT("#range:")+OSString::numberOf(offset)+OS_TEXT(":")+OSString::numberOf(length);
+        file->request.SetRange(offset,length);
+        file->request.SetDestinationBuffer(dest_buffer,dest_capacity);
+        ReadGroup *group=new ReadGroup;
+        group->direct=true; group->file=LoadedFilePtr(file); group->source=source; group->handler_present=true;
+        Job *job=new Job;
+        job->id=next_id++; job->handler=handler; job->task_user_data=task_user_data; job->group=group;
+        group->waiters.Add(job); jobs.Add(job->id,job);
+        file->request.user_data=group;
+        file->request.byte_source=source;
+        file->request.expected_bytes=expected_bytes?expected_bytes:length;
+        if(!loader.Submit(&file->request,priority))
+        {
+            jobs.DeleteByKey(job->id); delete job; delete group; return 0;
+        }
+        ++stats.submitted;
+        return job->id;
+    }
+
     FileLoadId LoadedFileManager::SubmitDirect(const OSString &filename,void *dest_buffer,int64 dest_capacity,
                                                LoadedFileHandler *handler,io::AsyncFilePriority priority,
                                                thread::TaskReceiver *receiver,io::AsyncFileByteSource *source,

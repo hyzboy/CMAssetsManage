@@ -119,6 +119,9 @@ namespace hgl
         /** @brief CN: 是否挂载外部目标缓冲(直读装配)。 EN: Whether an external destination buffer is attached (direct payload). */
         bool IsDirectBuffer()const{return request.HasDestinationBuffer();}
 
+        /// 一个精确字节范围；缓存身份包含来源、偏移和长度，不与整文件或其它范围合并。
+        LoadedFile(const OSString &filename,uint64 range_offset,uint64 range_length);
+
         ~LoadedFile() override=default;
 
     public:

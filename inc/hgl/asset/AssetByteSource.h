@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 /**
  * 资产 URI 字节源：把 AssetURI（含 pack:// 包内资产）适配成 IO worker
@@ -56,6 +56,8 @@ namespace hgl
 
             /** @brief 从流读取至多 size 字节；<=0 视为失败。仅 worker 线程调用。 */
             int64 Read(uint8 *buffer,int64 size) override;
+            bool SupportsRange()const override { return stream!=nullptr && stream->CanSeek(); }
+            int64 ReadRange(uint64 offset,uint8 *buffer,int64 size) override;
         };
     }//namespace asset
 }//namespace hgl
