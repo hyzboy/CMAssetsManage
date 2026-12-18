@@ -25,8 +25,9 @@ namespace hgl::asset
         Environment,        ///<`env`   —— 环境配置（`EnvironmentAsset`）
         Skeleton,           ///<`skel`  —— 骨架资产（`.skeleton` MiniPack）
         Animation,          ///<`anim`  —— 动画片段资产（`.anim` MiniPack）
+        TextureArray,       ///<`texarray` —— 有序纹理层组成的 2D 数组资产
 
-        ENUM_CLASS_RANGE(Geometry, Animation)
+        ENUM_CLASS_RANGE(Geometry, TextureArray)
     };
 
     /**
@@ -126,6 +127,7 @@ namespace hgl::asset
         { AssetType::Environment,    "env",     "environment"    },
         { AssetType::Skeleton,       "skel",    "skeleton"       },
         { AssetType::Animation,      "anim",    "animation"      },
+        { AssetType::TextureArray,   "texarray", "texture_array"  },
     };
 
     struct AssetSourceKindDesc

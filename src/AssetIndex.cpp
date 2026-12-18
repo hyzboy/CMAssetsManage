@@ -104,6 +104,7 @@ namespace hgl::asset
                 { "Tex2D",         AssetType::Texture,        true  },
                 { "TexCube",       AssetType::Texture,        true  },
                 { "TexOct",        AssetType::Texture,        true  },
+                { "texarray",      AssetType::TextureArray,   false },
             };
 
             for(const DiskAlias &a : kAliases)
