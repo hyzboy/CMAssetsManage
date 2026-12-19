@@ -178,6 +178,9 @@ namespace
         hero.source_mtime = 1729800000;
         hero.source_hash = "source12345678";
         hero.bake_time   = 1729900000;
+        hero.schema_fingerprint = "0123456789abcdef0123456789abcdef";
+        hero.processor_version  = "bake-v1";
+        hero.bake_step          = "bake_geometry";
 
         const AssetIndexEntry brick = MakeEntry("tex/brick.tex", "fedcba9876543210");
         const AssetIndexEntry scene = MakeEntry("scenes/main.model.toml");
@@ -226,6 +229,9 @@ namespace
         Check(out.source_mtime == 1729800000, "source_mtime 伴生字段一致");
         CheckText(out.source_hash, "source12345678", "source_hash 伴生哈希一致");
         Check(out.bake_time == 1729900000, "bake_time 一致");
+        CheckText(out.schema_fingerprint, "0123456789abcdef0123456789abcdef", "schema_fingerprint 一致");
+        CheckText(out.processor_version, "bake-v1", "processor_version 一致");
+        CheckText(out.bake_step, "bake_geometry", "bake_step 一致");
 
         Check(loaded.FindByPath(AssetType::Texture, U8("tex/brick"), out), "按路径读回 brick");
         Check(out.id == brick.id, "brick ID 一致");

@@ -500,6 +500,9 @@ namespace hgl::asset
                         entry.source_size=old_entry.source_size;
                         entry.source_mtime=old_entry.source_mtime;
                         entry.source_hash=old_entry.source_hash;
+                        entry.schema_fingerprint=old_entry.schema_fingerprint;
+                        entry.processor_version=old_entry.processor_version;
+                        entry.bake_step=old_entry.bake_step;
                     }
                     else
                     {

@@ -91,8 +91,18 @@ namespace hgl::asset
         uint64      bake_time = 0;                  ///<烘焙时间戳（可为 0）
         bool        is_baked = false;               ///<当前 physical_path 是否为烘焙产物
 
+        /// 上次成功烘焙/派生时消费的结构契约指纹（为空 = 未记录，需重烘一次）
+        AnsiString  schema_fingerprint;
+        /// 上次成功烘焙/派生时使用的处理器/实现版本（为空 = 未记录）
+        AnsiString  processor_version;
+        /// 步骤 ID（如 bake_model / bake_recipe / bake_texarray）
+        AnsiString  bake_step;
+
         bool HasSourceFile() const { return !source_file.IsEmpty(); }
         bool HasSourceHash() const { return !source_hash.IsEmpty(); }
+        bool HasSchemaFingerprint() const { return !schema_fingerprint.IsEmpty(); }
+        bool HasProcessorVersion() const { return !processor_version.IsEmpty(); }
+        bool HasBakeStep() const { return !bake_step.IsEmpty(); }
         bool IsBaked()       const { return is_baked; }
     };//struct AssetIndexEntry
 

@@ -475,6 +475,14 @@ namespace hgl::asset
             if(FieldUInt(item,"bake_time",b_time))
                 entry.bake_time = b_time;
 
+            AnsiString stamp_text;
+            if(FieldText(item,"schema_fingerprint",stamp_text))
+                entry.schema_fingerprint = stamp_text;
+            if(FieldText(item,"processor_version",stamp_text))
+                entry.processor_version = stamp_text;
+            if(FieldText(item,"bake_step",stamp_text))
+                entry.bake_step = stamp_text;
+
             if(!out_table.AddOrUpdate(entry))
             {
                 ++bad_path;
@@ -566,6 +574,13 @@ namespace hgl::asset
 
             if(entry->bake_time>0)
                 AppendKeyInt(out,"bake_time",entry->bake_time);
+
+            if(entry->HasSchemaFingerprint())
+                AppendKeyText(out,"schema_fingerprint",entry->schema_fingerprint.c_str());
+            if(entry->HasProcessorVersion())
+                AppendKeyText(out,"processor_version",entry->processor_version.c_str());
+            if(entry->HasBakeStep())
+                AppendKeyText(out,"bake_step",entry->bake_step.c_str());
 
             AppendChar(out,'\n');
         }
