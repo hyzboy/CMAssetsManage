@@ -26,8 +26,9 @@ namespace hgl::asset
         Skeleton,           ///<`skel`  —— 骨架资产（`.skeleton` MiniPack）
         Animation,          ///<`anim`  —— 动画片段资产（`.anim` MiniPack）
         TextureArray,       ///<`texarray` —— 有序纹理层组成的 2D 数组资产
+        Impostor,           ///<`imp`      —— 预烘焙 Impostor 资产（`.impostor.toml` / `.imp.fb`）
 
-        ENUM_CLASS_RANGE(Geometry, TextureArray)
+        ENUM_CLASS_RANGE(Geometry, Impostor)
     };
 
     /**
@@ -128,6 +129,7 @@ namespace hgl::asset
         { AssetType::Skeleton,       "skel",    "skeleton"       },
         { AssetType::Animation,      "anim",    "animation"      },
         { AssetType::TextureArray,   "texarray", "texture_array"  },
+        { AssetType::Impostor,       "imp",      "impostor"       },
     };
 
     struct AssetSourceKindDesc
